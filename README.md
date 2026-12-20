@@ -39,6 +39,17 @@
 
 电脑版受浏览器限制，没法真的盖在别的窗口上；把窗口放到最前面、或按 F11 全屏，效果最接近。
 
+
+## 想要真正的 .exe（Windows）
+
+仓库里的 `reminder_pc.py` + `打包exe.bat` 可以把桌面版打包成独立的 exe：
+
+1. 在 Windows 上装 Python（python.org，安装时勾选 **Add Python to PATH**）
+2. 双击 `打包exe.bat`，脚本会自动装 PyInstaller 并打包
+3. 生成的 `dist\定时提醒.exe` 可以单独拷走，任何 Windows 电脑双击就能用，不用装 Python
+
+> 这个 Python 版没有在 Windows 上实测过（作者环境只有 Linux，且图形库异常），第一次运行如果有报错，把报错发出来即可修。
+
 ## 技术说明
 
 纯 HTML + CSS + 原生 JavaScript，无框架、无依赖、无联网。铃声用 Web Audio API 实时合成，不占空间。
