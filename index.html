@@ -80,6 +80,9 @@
   }
   .item:hover{background:#EFF1FA;}
   .item.sel{background:#E8EAF6; border-color:var(--primary);}
+  .item.done{background:#FAFAFA; border-style:dashed; cursor:default; opacity:.72;}
+  .item.done .txt{text-decoration:line-through; color:#8D8D8D;}
+  .item.done .time{color:#BDBDBD;}
   .no{font-weight:800; color:var(--primary); white-space:nowrap; font-size:14px;}
   .item.sel .no{color:var(--deep);}
   .body{flex:1; min-width:0;}
@@ -241,6 +244,29 @@ function load(){
 function save(){
   try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
 }
+/* 多窗口/多标签同时开着时，先把别处的最新数据合并进来，避免互相覆盖 */
+function syncFromStorage(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    if (!Array.isArray(s.reminders)) return;
+    const mine = state.reminders;
+    s.reminders.forEach(r => {
+      if (!mine.some(x => x.id === r.id)) mine.push(r);
+      else {
+        const m = mine.find(x => x.id === r.id);
+        if (r.done) m.done = true;
+      }
+    });
+    state.reminders = mine;
+    if (s.sound) state.sound = Object.assign(state.sound, s.sound);
+  }catch(e){}
+}
+window.addEventListener("storage", (e)=>{
+  if (e.key !== KEY) return;
+  syncFromStorage(); render();
+});
 
 /* ============ 小提示 ============ */
 let toastTimer = null;
@@ -421,25 +447,34 @@ function render(){
   if (!state.reminders.length){
     box.innerHTML = '<div class="empty">还没有提醒，添加一条就会出现「第 1 条」</div>';
   }
-  state.reminders.sort((a,b)=>a.when-b.when);
-  state.reminders.forEach((r, i)=>{
+  state.reminders.sort((a,b)=> (a.done?1:0)-(b.done?1:0) || a.when-b.when);
+  let no = 0;
+  state.reminders.forEach((r)=>{
+    if (!r.done) no++;
     const el = document.createElement("div");
-    el.className = "item" + (r.id === state.selectedId ? " sel" : "");
-    el.innerHTML = '<div class="no">第 ' + (i+1) + ' 条</div>' +
-                   '<div class="body"><div class="time">' + fmt(r.when) + '</div>' +
+    el.className = "item" + (r.id === state.selectedId ? " sel" : "") + (r.done ? " done" : "");
+    const tag = r.done ? '<div class="no" style="color:#9E9E9E">✅ 已提醒</div>'
+                       : '<div class="no">第 ' + no + ' 条</div>';
+    el.innerHTML = tag + '<div class="body"><div class="time">' + fmt(r.when) + '</div>' +
                    '<div class="txt"></div></div>';
     el.querySelector(".txt").textContent = r.text;
-    el.onclick = ()=>{
-      state.selectedId = r.id; render();
-      setStatus("已选中第 " + (i+1) + " 条：" + r.text);
-    };
+    if (!r.done){
+      el.onclick = ()=>{
+        state.selectedId = r.id; render();
+        setStatus("已选中第 " + no + " 条：" + r.text);
+      };
+    }
     box.appendChild(el);
   });
+  const alive = state.reminders.filter(r=>!r.done).length;
+  const doneN = state.reminders.length - alive;
+  if (doneN > 0) setStatus("共 " + alive + " 条待提醒，" + doneN + " 条已提醒过（灰色，可删除）");
   const ok = state.selectedId !== null;
   document.getElementById("btnTest").disabled = !ok;
   document.getElementById("btnDel").disabled = !ok;
 }
 function addReminder(){
+  syncFromStorage();
   const text = document.getElementById("text").value.trim();
   if(!text){ toast("先写一句提醒内容吧"); return; }
   const when = buildWhen();
@@ -450,6 +485,7 @@ function addReminder(){
   setStatus("已添加，点它在列表里选中后可以测试。");
 }
 function delSelected(){
+  syncFromStorage();
   if (state.selectedId === null){ toast("先在列表里点选一条提醒"); return; }
   state.reminders = state.reminders.filter(r => r.id !== state.selectedId);
   state.selectedId = null; save(); render(); setStatus("已删除选中的提醒。");
@@ -464,7 +500,8 @@ function setStatus(s){ document.getElementById("status").textContent = s; }
 /* ============ 测试 & 演示 ============ */
 let testAt = 0, testText = "";
 function startTest(){
-  const r = state.reminders.find(x => x.id === state.selectedId);
+  syncFromStorage();
+  const r = state.reminders.find(x => x.id === state.selectedId && !x.done);
   if(!r){ toast("先在列表里点选一条提醒"); return; }
   testText = r.text; testAt = Date.now() + 10000;
   setStatus("正在测试：「" + r.text + "」");
@@ -497,10 +534,9 @@ setInterval(()=>{
   }
   // 到点检查
   if (!ringing){
-    const due = state.reminders.find(r => r.when <= now);
+    const due = state.reminders.find(r => !r.done && r.when <= now);
     if (due){
-      state.reminders = state.reminders.filter(r => r.id !== due.id);
-      if (state.selectedId === due.id) state.selectedId = null;
+      due.done = true;
       save(); render();
       startRing(due.text);
     }
