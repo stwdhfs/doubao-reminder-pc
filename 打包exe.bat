@@ -1,41 +1,39 @@
 @echo off
-chcp 65001 >nul
 setlocal
+cd /d "%~dp0"
 echo ============================================
-echo   å®šæ—¶æé†’ - æ‰“åŒ…æˆ exe
+echo   ¶¨Ê±ÌáĞÑ - ´ò°ü³É exe
 echo ============================================
 where python >nul 2>nul
 if errorlevel 1 (
   echo.
-  echo [X] æ²¡æ‰¾åˆ° Pythonã€‚
-  echo     è¯·å…ˆå» https://www.python.org/downloads/ ä¸‹è½½å®‰è£…ï¼Œ
-  echo     å®‰è£…ç¬¬ä¸€å±ä¸€å®šè¦å‹¾é€‰ "Add Python to PATH"ï¼Œ
-  echo     è£…å®Œå…³æ‰è¿™ä¸ªçª—å£é‡æ–°åŒå‡»ä¸€æ¬¡ã€‚
+  echo [X] Ã»ÕÒµ½ Python¡£
+  echo     È¥ python.org ÏÂÔØ°²×°£¬µÚÒ»ÆÁÎñ±Ø¹´Ñ¡ "Add Python to PATH"£¬
+  echo     ×°Íê¹Øµô±¾´°¿ÚÖØĞÂË«»÷Ò»´Î¡£
   echo.
   pause
   exit /b
 )
-echo [1/3] æ£€æŸ¥å¹¶å®‰è£… PyInstaller ...
+echo [1/3] °²×° PyInstaller ...
 python -m pip install --upgrade pip >nul 2>nul
 python -m pip install --upgrade pyinstaller
 if errorlevel 1 (
   echo.
-  echo [X] PyInstaller å®‰è£…å¤±è´¥ï¼Œæ£€æŸ¥ç½‘ç»œåé‡è¯•ã€‚
+  echo [X] PyInstaller °²×°Ê§°Ü£¬¼ì²éÍøÂçºóÖØÊÔ¡£
   pause
   exit /b
 )
 echo.
-echo [2/3] å¼€å§‹æ‰“åŒ…ï¼ˆå¤§çº¦ 1-2 åˆ†é’Ÿï¼‰...
-python -m PyInstaller --noconfirm --onefile --windowed --name "å®šæ—¶æé†’" reminder_pc.py
+echo [2/3] ¿ªÊ¼´ò°ü£¬µÈ 1-2 ·ÖÖÓ ...
+python -m PyInstaller --noconfirm --onefile --windowed --name "¶¨Ê±ÌáĞÑ" reminder_pc.py
 if errorlevel 1 (
   echo.
-  echo [X] æ‰“åŒ…å¤±è´¥ï¼ŒæŠŠä¸Šé¢çš„çº¢å­—å‘ç»™æˆ‘ã€‚
+  echo [X] ´ò°üÊ§°Ü£¬°ÑÉÏÃæµÄºì×Ö·¢³öÀ´¡£
   pause
   exit /b
 )
 echo.
-echo [3/3] å®Œæˆï¼
-echo     exe åœ¨è¿™é‡Œï¼š %cd%\dist\å®šæ—¶æé†’.exe
-echo     è¿™ä¸ª exe å¯ä»¥å•ç‹¬æ‹·åˆ°ä»»ä½• Windows ç”µè„‘ç›´æ¥åŒå‡»è¿è¡Œï¼Œä¸ç”¨è£… Pythonã€‚
+echo [3/3] Íê³É£¡exe ÔÚ£º %cd%\dist\¶¨Ê±ÌáĞÑ.exe
+echo     Õâ¸ö exe ¿ÉÒÔµ¥¶À¿½×ß£¬±ğµÄ Windows µçÄÔË«»÷¾ÍÄÜÓÃ¡£
 echo.
 pause

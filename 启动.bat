@@ -1,17 +1,23 @@
 @echo off
-chcp 65001 >nul
 setlocal enabledelayedexpansion
-set "DIR=%~dp0"
+cd /d "%~dp0"
+
+rem ╠╬╫е╠╬╡╩рюю╣хн╨нжпнднд╪ЧцШё╛вт╤╞урм╛д©б╪об╣д html
 set "HTML="
-for %%f in ("%DIR%Е╝ Ф≈╤Ф▐░И├▓.html" "%DIR%index.html") do (
-  if exist %%~f if not defined HTML set "HTML=%%~f"
+for %%f in ("*.html") do (
+  if not defined HTML set "HTML=%%~ff"
 )
 if not defined HTML (
-  echo Ф┴╬Д╦█Е┬╟ Е╝ Ф≈╤Ф▐░И├▓.html О╪▄Х╞╥Ф┼┼ html Ф√┤Д╩╤Е▓▄Ф°╛ bat Ф■╬Е°╗Е░▄Д╦─Д╦╙Ф√┤Д╩╤Е╓╧И┤▄Ц─┌
+  echo.
+  echo [!] ц╩ур╣╫ html нд╪Ч║ё
+  echo     гК╟я фТ╤╞.bat ╨м reminder.html ╥етзм╛р╩╦Жнд╪Ч╪пюОтык╚╩В║ё
+  echo.
   pause
   exit /b
 )
+
 set "FURL=file:///!HTML:\=/!"
+
 set "BROWSER="
 for %%p in (
   "%ProgramFiles%\Google\Chrome\Application\chrome.exe"
@@ -22,8 +28,11 @@ for %%p in (
 ) do (
   if exist %%p if not defined BROWSER set "BROWSER=%%~p"
 )
+
 if defined BROWSER (
   start "" "!BROWSER!" --app="!FURL!" --window-size=980,940
-) else (
-  start "" "!HTML!"
+  exit /b
 )
+
+rem ц╩сп Chrome / Edgeё╛╬мсцо╣мЁд╛хо╥╫й╫╢Р©╙
+start "" "!HTML!"
