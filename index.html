@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>定时提醒</title>
+<style>
+  * { box-sizing: border-box; }
+  :root{
+    --bg:#F4F6FB; --card:#fff; --primary:#3949AB; --primary2:#5C6BC0;
+    --deep:#1A237E; --accent:#F57C00; --red:#C62828; --green:#2E7D32;
+    --sub:#757575; --txt:#212121; --line:#E6E9F2;
+  }
+  html,body{height:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--txt);
+    font-family:"Microsoft YaHei UI","Microsoft YaHei",system-ui,-apple-system,"PingFang SC",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:760px; margin:0 auto; padding:0 0 40px;}
+  header{
+    background:linear-gradient(135deg,#3949AB,#5C6BC0);
+    color:#fff; padding:22px 24px 26px; border-radius:0 0 22px 22px;
+    box-shadow:0 6px 20px rgba(57,73,171,.22);
+  }
+  header h1{margin:0; font-size:26px; letter-spacing:1px;}
+  header p{margin:6px 0 0; font-size:13px; color:#D7DCF5;}
+  .wrap{padding:16px 20px 0;}
+  .card{background:var(--card); border-radius:16px; padding:16px; margin-top:12px;
+        box-shadow:0 2px 10px rgba(26,35,126,.06);}
+  .row{display:flex; align-items:center; gap:10px;}
+  .row + .row{margin-top:12px;}
+  .label{font-size:14px; color:var(--txt); white-space:nowrap;}
+  input[type=time], input[type=date], input[type=text]{
+    font-family:inherit; font-size:15px; padding:9px 10px; border:1px solid #DDE1EE;
+    border-radius:10px; background:#F7F8FC; color:var(--txt); outline:none;
+  }
+  input[type=time]:focus, input[type=date]:focus, input[type=text]:focus{
+    border-color:var(--primary2); background:#fff;
+  }
+  input[type=time]{font-family:Consolas,"Courier New",monospace; font-size:17px; font-weight:700; letter-spacing:1px;}
+  #text{flex:1; min-width:0;}
+  button{
+    font-family:inherit; cursor:pointer; border:none; border-radius:12px;
+    transition:transform .06s ease, filter .15s ease, background .15s ease;
+  }
+  button:active{transform:translateY(1px);}
+  .btn{padding:12px 14px; font-size:15px; font-weight:700; color:#fff;}
+  .btn.primary{background:var(--primary);}
+  .btn.accent{background:var(--accent);}
+  .btn.red{background:var(--red);}
+  .btn.ghost{background:#fff; color:#546E7A; border:1px solid #CFD4E3; font-weight:600;}
+  .btn:disabled{background:#E3E6F0 !important; color:#9E9E9E !important; cursor:not-allowed; transform:none;}
+  .btns{display:flex; gap:10px; margin-top:14px;}
+  .btns .btn{flex:1;}
+  .full{width:100%; margin-top:10px;}
+  .ringcard{
+    margin-top:14px; background:linear-gradient(120deg,#7B1FA2,#3949AB);
+    border-radius:16px; padding:14px; box-shadow:0 6px 18px rgba(123,31,162,.22);
+  }
+  .ringcard .big{
+    width:100%; padding:16px; font-size:20px; font-weight:800; color:#fff;
+    background:rgba(255,255,255,.16); border:2px solid rgba(255,255,255,.65);
+    border-radius:12px; letter-spacing:2px;
+  }
+  .ringcard .big:hover{background:rgba(255,255,255,.26);}
+  .ringtip{margin-top:8px; text-align:center; font-size:12px; color:#E1D5F0;}
+  .banner{
+    display:none; margin-top:12px; background:#FFF4E5; border:1px solid #FFCC80;
+    color:#E65100; border-radius:14px; padding:12px 14px; font-size:15px; font-weight:700;
+  }
+  .banner.on{display:block;}
+  .banner .line2{margin-top:6px; font-weight:500; color:#8D4E00; font-size:14px; word-break:break-all;}
+  .banner .btn{margin-top:10px; width:100%;}
+  h2{font-size:15px; margin:0 0 10px; color:var(--deep);}
+  .item{
+    display:flex; gap:10px; align-items:flex-start; padding:11px 12px; border-radius:12px;
+    background:#F7F8FC; border:1px solid var(--line); cursor:pointer; margin-bottom:8px;
+    transition:background .15s ease,border-color .15s ease;
+  }
+  .item:hover{background:#EFF1FA;}
+  .item.sel{background:#E8EAF6; border-color:var(--primary);}
+  .no{font-weight:800; color:var(--primary); white-space:nowrap; font-size:14px;}
+  .item.sel .no{color:var(--deep);}
+  .body{flex:1; min-width:0;}
+  .time{font-size:13px; color:var(--sub);}
+  .txt{font-size:15px; margin-top:2px; word-break:break-all;}
+  .empty{color:var(--sub); font-size:13px; padding:8px 4px;}
+  .status{font-size:12px; color:var(--green); margin-top:10px; min-height:18px;}
+  #toast{
+    position:fixed; left:50%; bottom:36px; transform:translate(-50%,20px);
+    background:rgba(33,33,33,.92); color:#fff; padding:12px 20px; border-radius:12px;
+    font-size:14px; opacity:0; pointer-events:none; transition:all .22s ease; z-index:10000;
+    max-width:90vw;
+  }
+  #toast.on{opacity:1; transform:translate(-50%,0);}
+  /* 弹窗 */
+  .overlay{
+    position:fixed; inset:0; background:rgba(8,12,28,.78); display:none;
+    align-items:center; justify-content:center; z-index:9999; padding:20px;
+    backdrop-filter:blur(3px);
+  }
+  .overlay.on{display:flex;}
+  .alert{
+    background:#fff; border-radius:22px; padding:26px 30px 20px; width:min(520px,92vw);
+    text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.4); animation:pop .18s ease-out;
+  }
+  @keyframes pop{from{transform:scale(.94); opacity:0;} to{transform:scale(1); opacity:1;}}
+  .bell{font-size:44px; line-height:1;}
+  .alert h3{margin:10px 0 14px; color:#E65100; font-size:20px; letter-spacing:2px;}
+  .alert .msg{font-size:18px; line-height:1.5; color:var(--txt); word-break:break-all;}
+  .alert .now{margin:12px 0 18px; font-size:12px; color:var(--sub);}
+  .alert .btn{width:100%;}
+  .alert .btn.ghost{margin-top:10px;}
+  /* 设置面板 */
+  .sheet{
+    position:fixed; inset:0; background:rgba(8,12,28,.55); display:none;
+    align-items:center; justify-content:center; z-index:9000; padding:20px;
+  }
+  .sheet.on{display:flex;}
+  .sheetbox{background:#fff; border-radius:18px; padding:20px; width:min(460px,92vw);}
+  .sheetbox h3{margin:0 0 14px; font-size:17px; color:var(--deep);}
+  .tone{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:10px 12px; border:1px solid var(--line); border-radius:12px; margin-bottom:8px;
+    cursor:pointer;
+  }
+  .tone.sel{border-color:var(--primary); background:#E8EAF6;}
+  .tone span{font-size:14px;}
+  .tone .p{font-size:12px; color:var(--primary); border:1px solid #C5CAE9; border-radius:8px; padding:4px 10px; background:#fff;}
+  .volrow{display:flex; align-items:center; gap:10px; margin:14px 0 6px;}
+  .volrow input{flex:1;}
+  .filepick{font-size:12px; color:var(--sub); margin-top:6px;}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<div class="app">
+  <header>
+    <h1>定时提醒</h1>
+    <p>到点响铃 + 全屏弹窗提示</p>
+  </header>
+
+  <div class="wrap">
+    <div class="banner" id="banner">
+      <div id="bannerMain">🔔 正在响铃</div>
+      <div class="line2" id="bannerText"></div>
+      <button class="btn red" onclick="stopRing()">■ 关闭铃声</button>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div class="label">提醒时间</div>
+        <input type="time" id="time" step="60">
+        <button class="btn ghost" onclick="setSoon(1)">1分钟后</button>
+        <button class="btn ghost" onclick="setSoon(5)">5分钟后</button>
+      </div>
+      <div class="row">
+        <div class="label">哪天</div>
+        <input type="date" id="date" style="flex:1">
+        <button class="btn ghost" onclick="today()">今天</button>
+        <button class="btn ghost" onclick="tomorrow()">明天</button>
+      </div>
+      <div class="row">
+        <div class="label">提醒内容</div>
+        <input type="text" id="text" placeholder="例如：该写作业了" maxlength="80">
+      </div>
+    </div>
+
+    <div class="btns">
+      <button class="btn primary" onclick="addReminder()">＋ 添加提醒</button>
+      <button class="btn accent" id="btnTest" onclick="startTest()" disabled>▶ 10秒后测试</button>
+    </div>
+    <button class="btn full" style="background:#00897B;color:#fff" onclick="demo()">👀 立即演示弹窗</button>
+
+    <div class="ringcard">
+      <button class="big" onclick="openSheet()">🎵  添加铃声</button>
+      <div class="ringtip" id="ringTip">当前铃声：经典铃声</div>
+    </div>
+
+    <button class="btn red full" id="btnStop" onclick="stopRing()" style="display:none">■ 关闭铃声 / 停止提醒</button>
+
+    <div class="card" style="margin-top:14px">
+      <h2>我的提醒</h2>
+      <div id="list"></div>
+      <div class="btns">
+        <button class="btn ghost" id="btnDel" onclick="delSelected()" disabled>删除选中</button>
+        <button class="btn ghost" onclick="clearAll()">全部清空</button>
+      </div>
+      <div class="status" id="status">在列表里点一条选中，测试按钮才会亮。</div>
+    </div>
+  </div>
+</div>
+
+<!-- 全屏提示 -->
+<div class="overlay" id="overlay">
+  <div class="alert">
+    <div class="bell">🔔</div>
+    <h3>时间到了</h3>
+    <div class="msg" id="alertMsg">（没有写内容）</div>
+    <div class="now" id="alertNow"></div>
+    <button class="btn red" onclick="stopRing()">■ 关闭铃声</button>
+    <button class="btn ghost" onclick="hideAlert()">知道了</button>
+  </div>
+</div>
+
+<!-- 铃声设置 -->
+<div class="sheet" id="sheet">
+  <div class="sheetbox">
+    <h3>铃声设置</h3>
+    <div id="tones"></div>
+    <div class="volrow">
+      <span style="font-size:13px;color:#555">音量</span>
+      <input type="range" id="vol" min="0" max="100" value="70" oninput="setVolume(this.value)">
+      <span id="volVal" style="font-size:13px;width:34px;text-align:right">70%</span>
+    </div>
+    <div class="filepick">
+      也可以用自己的音频：<input type="file" id="file" accept="audio/*" onchange="pickFile(this)">
+      <div id="fileName" style="margin-top:4px"></div>
+    </div>
+    <div class="btns">
+      <button class="btn ghost" onclick="testSound()">试听</button>
+      <button class="btn primary" onclick="closeSheet()">完成</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ 数据 ============ */
+const KEY = "doubao_reminder_pc_v1";
+let state = { reminders: [], selectedId: null, sound: { tone: "classic", volume: 0.7, file: null, fileName: "" } };
+
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY) || "{}");
+    if (Array.isArray(s.reminders)) state.reminders = s.reminders;
+    if (s.sound) state.sound = Object.assign(state.sound, s.sound);
+    state.selectedId = null;
+  }catch(e){}
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+}
+
+/* ============ 小提示 ============ */
+let toastTimer = null;
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("on"), 2200);
+}
+
+/* ============ 时间 ============ */
+function pad(n){ return (n<10?"0":"") + n; }
+function ymd(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function setSoon(mins){
+  const t = new Date(Date.now() + mins*60000);
+  document.getElementById("time").value = pad(t.getHours())+":"+pad(t.getMinutes());
+  document.getElementById("date").value = ymd(t);
+}
+function today(){ document.getElementById("date").value = ymd(new Date()); }
+function tomorrow(){ const d=new Date(); d.setDate(d.getDate()+1); document.getElementById("date").value = ymd(d); }
+
+function buildWhen(){
+  const tv = document.getElementById("time").value;
+  const dv = document.getElementById("date").value || ymd(new Date());
+  if(!tv) return null;
+  const [h,m] = tv.split(":").map(x=>parseInt(x,10));
+  const [y,mo,d] = dv.split("-").map(x=>parseInt(x,10));
+  let t = new Date(y, mo-1, d, h, m, 0, 0);
+  if (!document.getElementById("date").value){ // 没选日期 -> 今天，过了就明天
+    if (t.getTime() <= Date.now()) t = new Date(t.getTime() + 86400000);
+  }
+  return t;
+}
+
+/* ============ 铃声 ============ */
+const TONES = {
+  classic: { name:"经典铃声（叮叮）", beep:[880, 0], gap:0.55, dur:0.18 },
+  chime:   { name:"清脆风铃（三连音）", beep:[1046.5, 1318.5, 1568], gap:0.9, dur:0.14 },
+  bell:    { name:"深沉闹钟（嗡嗡）", beep:[330, 330], gap:0.5, dur:0.3 },
+  soft:    { name:"轻柔提示（单音）", beep:[784], gap:1.2, dur:0.25 }
+};
+let actx = null, ringTimer = null, ringAudio = null, ringing = false, beepIdx = 0;
+
+function ctx(){
+  if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if(actx.state === "suspended") actx.resume();
+  return actx;
+}
+function playTone(toneKey){
+  const t = TONES[toneKey] || TONES.classic;
+  const c = ctx();
+  const vol = state.sound.volume;
+  const f = t.beep[beepIdx % t.beep.length];
+  beepIdx++;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = "sine"; o.frequency.value = f;
+  g.gain.setValueAtTime(0, c.currentTime);
+  g.gain.linearRampToValueAtTime(vol, c.currentTime + 0.02);
+  g.gain.setValueAtTime(vol, c.currentTime + t.dur - 0.05);
+  g.gain.linearRampToValueAtTime(0, c.currentTime + t.dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(); o.stop(c.currentTime + t.dur + 0.02);
+}
+function startRing(text){
+  ringing = true; beepIdx = 0;
+  showBanner("🔔 正在响铃", text);
+  showAlert(text);
+  document.title = "🔔 时间到了 ｜ 定时提醒";
+  if (state.sound.file){
+    ringAudio = new Audio(state.sound.file);
+    ringAudio.loop = true; ringAudio.volume = state.sound.volume;
+    ringAudio.play().catch(()=>{ beepLoop(); });
+  } else {
+    beepLoop();
+  }
+}
+function beepLoop(){
+  if(!ringing) return;
+  const t = TONES[state.sound.tone] || TONES.classic;
+  playTone(state.sound.tone);
+  ringTimer = setTimeout(beepLoop, t.gap*1000);
+}
+function stopRing(){
+  ringing = false;
+  clearTimeout(ringTimer); ringTimer = null;
+  if (ringAudio){ try{ ringAudio.pause(); }catch(e){} ringAudio = null; }
+  hideAlert();
+  document.title = "定时提醒";
+  const b = document.getElementById("banner");
+  b.classList.add("on");
+  document.getElementById("bannerMain").textContent = "✅ 铃声已关闭";
+  document.getElementById("bannerText").textContent = "";
+  document.getElementById("btnStop").style.display = "none";
+  setStatus("已关闭铃声。");
+  setTimeout(()=>{ if(!ringing) b.classList.remove("on"); }, 2500);
+}
+function showBanner(main, text){
+  const b = document.getElementById("banner");
+  b.classList.add("on");
+  document.getElementById("bannerMain").textContent = main;
+  document.getElementById("bannerText").textContent = text ? ("内容：" + text) : "";
+  document.getElementById("btnStop").style.display = "block";
+}
+
+/* 弹窗 */
+function showAlert(text){
+  document.getElementById("alertMsg").textContent = text || "（没有写内容）";
+  const d = new Date();
+  document.getElementById("alertNow").textContent = "现在 " + pad(d.getHours())+":"+pad(d.getMinutes());
+  document.getElementById("overlay").classList.add("on");
+  try{ window.focus(); }catch(e){}
+}
+function hideAlert(){ document.getElementById("overlay").classList.remove("on"); }
+
+/* 设置面板 */
+function openSheet(){
+  const box = document.getElementById("tones");
+  box.innerHTML = "";
+  Object.keys(TONES).forEach(k=>{
+    const d = document.createElement("div");
+    d.className = "tone" + (state.sound.tone === k && !state.sound.file ? " sel" : "");
+    d.innerHTML = '<span>' + TONES[k].name + '</span><button class="p">试听</button>';
+    d.querySelector("button").onclick = (ev)=>{ ev.stopPropagation(); previewTone(k); };
+    d.onclick = ()=>{
+      state.sound.tone = k; state.sound.file = null; state.sound.fileName = "";
+      save(); updateRingTip(); openSheet();
+    };
+    box.appendChild(d);
+  });
+  if (state.sound.file){
+    const d = document.createElement("div");
+    d.className = "tone sel";
+    d.innerHTML = '<span>自定义：' + state.sound.fileName + '</span><button class="p">移除</button>';
+    d.querySelector("button").onclick = (ev)=>{ ev.stopPropagation(); state.sound.file=null; state.sound.fileName=""; save(); updateRingTip(); openSheet(); };
+    box.appendChild(d);
+  }
+  document.getElementById("vol").value = Math.round(state.sound.volume*100);
+  document.getElementById("volVal").textContent = Math.round(state.sound.volume*100) + "%";
+  document.getElementById("sheet").classList.add("on");
+}
+function closeSheet(){ document.getElementById("sheet").classList.remove("on"); }
+function previewTone(k){ const old = state.sound.file; state.sound.file = null; beepIdx=0; playTone(k); state.sound.file = old; }
+function setVolume(v){
+  state.sound.volume = parseInt(v,10)/100;
+  document.getElementById("volVal").textContent = v + "%";
+  save();
+}
+function testSound(){
+  if (state.sound.file){ const a = new Audio(state.sound.file); a.volume = state.sound.volume; a.play().catch(()=>{}); return; }
+  beepIdx = 0; playTone(state.sound.tone);
+}
+function pickFile(inp){
+  const f = inp.files && inp.files[0];
+  if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    state.sound.file = rd.result; state.sound.fileName = f.name;
+    save(); updateRingTip();
+    document.getElementById("fileName").textContent = "已选择：" + f.name;
+    openSheet();
+  };
+  rd.readAsDataURL(f);
+}
+function updateRingTip(){
+  const t = state.sound.file ? ("自定义：" + state.sound.fileName)
+          : ((TONES[state.sound.tone] || TONES.classic).name);
+  document.getElementById("ringTip").textContent = "当前铃声：" + t;
+}
+
+/* ============ 提醒列表 ============ */
+function fmt(ms){
+  const d = new Date(ms);
+  return (d.getMonth()+1) + "月" + d.getDate() + "日 " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+}
+function render(){
+  const box = document.getElementById("list");
+  box.innerHTML = "";
+  if (!state.reminders.length){
+    box.innerHTML = '<div class="empty">还没有提醒，添加一条就会出现「第 1 条」</div>';
+  }
+  state.reminders.sort((a,b)=>a.when-b.when);
+  state.reminders.forEach((r, i)=>{
+    const el = document.createElement("div");
+    el.className = "item" + (r.id === state.selectedId ? " sel" : "");
+    el.innerHTML = '<div class="no">第 ' + (i+1) + ' 条</div>' +
+                   '<div class="body"><div class="time">' + fmt(r.when) + '</div>' +
+                   '<div class="txt"></div></div>';
+    el.querySelector(".txt").textContent = r.text;
+    el.onclick = ()=>{
+      state.selectedId = r.id; render();
+      setStatus("已选中第 " + (i+1) + " 条：" + r.text);
+    };
+    box.appendChild(el);
+  });
+  const ok = state.selectedId !== null;
+  document.getElementById("btnTest").disabled = !ok;
+  document.getElementById("btnDel").disabled = !ok;
+}
+function addReminder(){
+  const text = document.getElementById("text").value.trim();
+  if(!text){ toast("先写一句提醒内容吧"); return; }
+  const when = buildWhen();
+  if(!when){ toast("请选一个提醒时间"); return; }
+  if(when.getTime() <= Date.now()){ toast("这个时间今天已经过了，点「明天」或换一个时间"); return; }
+  state.reminders.push({ id: Date.now() + Math.floor(Math.random()*1000), when: when.getTime(), text });
+  save(); document.getElementById("text").value = ""; render();
+  setStatus("已添加，点它在列表里选中后可以测试。");
+}
+function delSelected(){
+  if (state.selectedId === null){ toast("先在列表里点选一条提醒"); return; }
+  state.reminders = state.reminders.filter(r => r.id !== state.selectedId);
+  state.selectedId = null; save(); render(); setStatus("已删除选中的提醒。");
+}
+function clearAll(){
+  if(!state.reminders.length) return;
+  if(!confirm("清空全部 " + state.reminders.length + " 条提醒？")) return;
+  state.reminders = []; state.selectedId = null; save(); render(); setStatus("已清空全部提醒。");
+}
+function setStatus(s){ document.getElementById("status").textContent = s; }
+
+/* ============ 测试 & 演示 ============ */
+let testAt = 0, testText = "";
+function startTest(){
+  const r = state.reminders.find(x => x.id === state.selectedId);
+  if(!r){ toast("先在列表里点选一条提醒"); return; }
+  testText = r.text; testAt = Date.now() + 10000;
+  setStatus("正在测试：「" + r.text + "」");
+  showBanner("⏳ 还有 10 秒", r.text);
+}
+function demo(){
+  const t = document.getElementById("text").value.trim() || "这是一条演示提醒，能看到这个卡片就说明弹窗正常。";
+  startRing(t);
+}
+
+/* ============ 主循环 ============ */
+let lastSecond = -1;
+setInterval(()=>{
+  const now = Date.now();
+  // 测试倒计时
+  if (testAt && !ringing){
+    const left = Math.ceil((testAt - now)/1000);
+    if (left > 0){
+      if (left !== lastSecond){
+        lastSecond = left;
+        document.getElementById("bannerMain").textContent = "⏳ 还有 " + left + " 秒";
+        document.getElementById("banner").classList.add("on");
+        document.getElementById("bannerText").textContent = "内容：" + testText;
+        document.getElementById("btnStop").style.display = "block";
+      }
+    } else {
+      testAt = 0;
+      startRing(testText);
+    }
+  }
+  // 到点检查
+  if (!ringing){
+    const due = state.reminders.find(r => r.when <= now);
+    if (due){
+      state.reminders = state.reminders.filter(r => r.id !== due.id);
+      if (state.selectedId === due.id) state.selectedId = null;
+      save(); render();
+      startRing(due.text);
+    }
+  }
+}, 500);
+
+/* ============ 初始化 ============ */
+load();
+setSoon(5);
+today();
+render();
+updateRingTip();
+</script>
+</body>
+</html>
